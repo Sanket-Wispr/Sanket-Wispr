@@ -10,5 +10,6 @@ import '@fontsource-variable/anek-bangla'
 import './ui/styles/tokens.css'
 import './ui/styles/base.css'
 import App from './App.tsx'
+import './ui/styles/mobile.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

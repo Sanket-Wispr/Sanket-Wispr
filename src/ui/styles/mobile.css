@@ -1,0 +1,27 @@
+/* Phone overrides; loaded last so plain media queries win. */
+@media (max-width: 760px) {
+  .app-shell { grid-template-rows: auto minmax(0, 1fr); }
+
+  /* Top bar: row 1 wordmark + clock + Play, row 2 the four channels. */
+  .rail { flex-wrap: wrap; height: auto; padding: 6px 10px; gap: 6px 10px; overflow: hidden; }
+  .rail-mark b { font-size: 18px; }
+  .rail-spacer { flex: 1; }
+  .rail-channels { order: 10; flex: 0 0 100%; min-width: 0; gap: 4px; }
+  .rail-ch { flex: 1 1 0; min-width: 0; justify-content: center; gap: 4px; padding: 0 4px; letter-spacing: 0.04em; font-size: 11px; overflow: hidden; }
+  .rail-ch i { display: none; }
+
+  /* Map and overlays */
+  .main-layout { grid-template-rows: 60svh auto; }
+  .hud-stack { top: 8px; left: 8px; right: 8px; width: auto; max-width: none; }
+  .legend { display: none; }
+  .intercept .hud-hd { padding: 3px 8px; font-size: 11px; }
+  .intercept-bd { padding: 6px 8px 8px; gap: 2px; }
+  .intercept .q, .intercept .en { font-size: 13px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .prior { display: none; }
+  .feed { left: 8px; right: 8px; bottom: 8px; }
+  .feed-title { padding: 4px 10px; font-size: 14px; }
+  .feed-detail { padding: 3px 10px; font-size: 11px; }
+  .reply { padding: 6px 10px 8px; }
+  .reply p { font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .leaflet-control-zoom { margin: 8px 0 0 !important; }
+}
