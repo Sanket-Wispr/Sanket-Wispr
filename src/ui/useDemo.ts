@@ -61,6 +61,7 @@ export function useDemo(
     if (runningRef.current) return
     runningRef.current = true
     setRunning(true)
+    setStep(1) // no "step 0" flash during reset
     try {
       const t0 = Date.now()
       dispatch({ type: 'reset', seed: seed as SeedRequest[], now: t0 })

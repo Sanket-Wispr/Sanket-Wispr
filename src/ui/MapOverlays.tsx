@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react'
 import type { Channel, State, Triage } from '../lib/types'
-import { headline } from './headline'
+import { headline, STALE_MS } from './headline'
 import { LANG_NAME, TRIAGE_COLOUR, TRIAGE_LABEL } from './labels'
 import './styles/map.css'
 
@@ -31,13 +32,19 @@ function Bracket({ triage }: { triage: Triage }) {
  * HUD overlays on the map: newest intercept, colour legend, and the bottom feed
  * with the headline and the latest spoken reply.
  */
-export function MapOverlays({ state }: { state: State }) {
+export function MapOverlays({ state, live = true }: { state: State; live?: boolean }) {
   const r = state.reports.at(-1)
+  const [ageMs, setAgeMs] = useState(0)
+  useEffect(() => {
+    setAgeMs(0)
+    const t = setTimeout(() => setAgeMs(STALE_MS + 1), STALE_MS)
+    return () => clearTimeout(t)
+  }, [r?.id])
   const req = r && state.requests.find(q => q.reportIds.includes(r.id))
   const prev = r && req && req.reportIds[req.reportIds.indexOf(r.id) - 1]
   const prior = prev ? state.reports.find(x => x.id === prev) : undefined
   const lang = (l: keyof typeof LANG_NAME | null) => (l ? LANG_NAME[l] : 'Unknown')
-  const h = headline(state)
+  const h = headline(state, live, ageMs)
   const spoken = state.spoken.at(-1)
   const to = spoken && (state.reports.find(x => x.id === spoken.to)?.sender ?? null)
 

@@ -10,6 +10,7 @@ import './styles/map.css'
 
 export interface MapViewProps {
   state: State
+  live?: boolean
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
@@ -65,7 +66,7 @@ function sectorLabelIcon(id: number) {
  * Dark Leaflet map centred on the village: sector outlines, bracket targets, confidence rings,
  * and HUD overlays (rendered inside the map container so the polygons stay its direct children).
  */
-export function MapView({ state }: MapViewProps) {
+export function MapView({ state, live = true }: MapViewProps) {
   const pins = spreadPins(state.requests)
   const newest = state.reports.at(-1)?.id
   return (
@@ -136,7 +137,7 @@ export function MapView({ state }: MapViewProps) {
           )
         })}
 
-        <MapOverlays state={state} />
+        <MapOverlays state={state} live={live} />
       </MapContainer>
     </div>
   )
