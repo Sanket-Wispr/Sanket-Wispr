@@ -4,5 +4,5 @@ dist/
 .superpowers/
 
 # Launch video capture output (large, may contain live API responses)
-video/capture/
+video/recordings/
 video/**/*.mp4
