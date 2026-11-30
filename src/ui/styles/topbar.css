@@ -23,3 +23,5 @@
 @media (max-width:760px){.rail{overflow-x:auto}.rail-ticks{display:none}}
 
 .rail-warn{color:var(--red)}
+.rail-level{width:28px;height:6px;background:var(--edge)}
+.rail-level b{display:block;height:100%;background:var(--red)}

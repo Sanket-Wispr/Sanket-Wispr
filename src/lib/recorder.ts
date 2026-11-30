@@ -14,7 +14,7 @@ export function silenceTracker(opts: { stopAfterMs: number; noSpeechMs: number; 
   };
 }
 
-export async function record(on: { onSpeech(): void; onPrompt(): void; onCallback(): void }): Promise<Blob | null> {
+export async function record(on: { onSpeech(): void; onPrompt(): void; onCallback(): void }, signal?: AbortSignal, onLevel?: (rms: number) => void): Promise<Blob | null> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, echoCancellation: true } });
   const context = new AudioContext();
   const source = context.createMediaStreamSource(stream);
@@ -52,12 +52,16 @@ export async function record(on: { onSpeech(): void; onPrompt(): void; onCallbac
       analyser.getByteTimeDomainData(samples);
       let sum = 0;
       for (const sample of samples) { const v = (sample - 128) / 128; sum += v * v; }
-      const result = tracker(Math.sqrt(sum / samples.length), performance.now() - started);
+      const rms = Math.sqrt(sum / samples.length);
+      onLevel?.(rms);
+      const result = tracker(rms, performance.now() - started);
       if (!heardSpeech && result === 'continue' && Math.sqrt(sum / samples.length) >= 0.05) { heardSpeech = true; on.onSpeech(); }
       if (result === 'prompt') on.onPrompt();
       if (result === 'stop') finish(new Blob());
       if (result === 'callback') { on.onCallback(); finish(null); }
     }, 100);
+    const onAbort = () => finish(signal!.reason === 'stop' ? new Blob() : null);
+    if (signal?.aborted) onAbort(); else signal?.addEventListener('abort', onAbort, { once: true });
     recorder.start();
   });
   return done;

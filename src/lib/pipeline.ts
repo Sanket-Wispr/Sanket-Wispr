@@ -49,10 +49,11 @@ export function createUploader(send: (b: Blob, c: Channel) => Promise<void>, onl
 }
 
 const browserLang: Record<Lang,string> = { hi:'hi-IN', ml:'ml-IN', bn:'bn-IN', en:'en-IN' };
-export async function speak(item: Spoken, signal?: AbortSignal): Promise<void> {
+export async function speak(item: Spoken, signal?: AbortSignal, opts?: { serverTts?: boolean }): Promise<void> {
   if (signal?.aborted) return;
   let audio: HTMLAudioElement | undefined;
   try {
+    if (opts?.serverTts === false) throw new Error('Server TTS unavailable');
     const response = await fetch('/api/tts', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({text:item.text,lang:item.lang}), signal });
     if (!response.ok) throw new Error(`TTS failed (${response.status})`);
     const blob = await response.blob();
@@ -68,7 +69,7 @@ export async function speak(item: Spoken, signal?: AbortSignal): Promise<void> {
     });
   } catch (e) {
     if (signal?.aborted) return;
-    if (!('speechSynthesis' in window)) throw e;
+    if (typeof speechSynthesis === 'undefined') throw e;
     await new Promise<void>(resolve => {
       let finished = false;
       const finish = () => {

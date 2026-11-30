@@ -32,15 +32,24 @@ export default function App() {
   const [state, dispatch] = useReducer(reduce, undefined, () => initialState(seed as SeedRequest[], Date.now()))
   if (import.meta.env.DEV) (window as unknown as { __sanket: unknown }).__sanket = state // QA hook, dev builds only
   const [activeChannel, setActiveChannel] = useState<Channel | null>(null)
+  const [level, setLevel] = useState(0)
+  const recAbortRef = useRef<AbortController | null>(null)
+  useEffect(() => {
+    if (!activeChannel) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') recAbortRef.current?.abort('cancel') }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [activeChannel])
   const forcedOffline = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('offline') === '1'
   const [liveServices, setLiveServices] = useState<string | null>(null)
+  const serverTtsRef = useRef(true)
   const offline = forcedOffline || liveServices === '' // no API keys → scripted demo
   useEffect(() => {
     if (forcedOffline) return
     fetch('/api/health')
       .then(r => r.json() as Promise<{ stt: string[]; llm: string | null; tts: string | null }>)
-      .then(h => setLiveServices([...new Set([...h.stt, h.llm, h.tts].filter(Boolean))].join(' + ')))
-      .catch(() => setLiveServices(''))
+      .then(h => { serverTtsRef.current = h.tts !== null; setLiveServices([...new Set([...h.stt, h.llm, h.tts].filter(Boolean))].join(' + ')) })
+      .catch(() => { serverTtsRef.current = false; setLiveServices('') })
   }, [forcedOffline])
 
   const speakingRef = useRef(false)
@@ -113,7 +122,7 @@ export default function App() {
         while (idx < outboxRef.current.length && !controller.signal.aborted) {
           const item = outboxRef.current[idx++]
           try {
-            await speak(item, controller.signal)
+            await speak(item, controller.signal, { serverTts: serverTtsRef.current })
           } catch {
             // Keep draining even if browser TTS is unavailable
           }
@@ -138,7 +147,10 @@ export default function App() {
   const demo = useDemo(dispatch, waitForQuiet, offline, state)
 
   const handleMic = useCallback(async (channel: Channel) => {
+    if (activeChannel === channel) { recAbortRef.current?.abort('stop'); return }
     if (activeChannel !== null || demo.running) return
+    const rec = new AbortController()
+    recAbortRef.current = rec
     setActiveChannel(channel)
     try {
       const blob = await record({
@@ -149,13 +161,13 @@ export default function App() {
           ttsAbortRef.current?.abort()
           const controller = new AbortController()
           ttsAbortRef.current = controller
-          void speak({ to: 'mic', lang: 'hi', text: silencePrompt('hi') }, controller.signal).catch(() => {})
+          void speak({ to: 'mic', lang: 'hi', text: silencePrompt('hi') }, controller.signal, { serverTts: serverTtsRef.current }).catch(() => {})
         },
         onCallback: () => {
           const sender = nextSender(channel)
           dispatch({ type: 'report', report: makeCallbackReport(channel, sender) })
         },
-      })
+      }, rec.signal, setLevel)
       if (blob) {
         if (!offline && uploaderRef.current) {
           await uploaderRef.current.upload(blob, channel)
@@ -168,6 +180,8 @@ export default function App() {
     } catch {
       // Ignore microphone permission or device errors cleanly
     } finally {
+      recAbortRef.current = null
+      setLevel(0)
       setActiveChannel(null)
     }
   }, [activeChannel, demo.running, dispatchReport, offline])
@@ -178,6 +192,7 @@ export default function App() {
         onMic={handleMic}
         onDemo={() => { ttsAbortRef.current?.abort(); void demo.play() }}
         activeChannel={activeChannel}
+        level={level}
         demoRunning={demo.running}
         demoStep={demo.step}
         demoTotal={demo.total}
