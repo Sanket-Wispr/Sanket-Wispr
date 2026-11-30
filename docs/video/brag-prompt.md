@@ -142,7 +142,7 @@ All narration, music, labels and logos are original. Don't use any real show's n
 From here on, keep the POV language. Each tutorial scene opens on a glitch cut, its step label types on like a feed burn-in, and the UI is framed as one of the system's feeds (tick rails, timestamp, frame counter).
 
 ### 0:45–0:55 What it is
-- The full console, 1440×900 recreated: the top rail, the dark map with four sectors, the incident panel on the right.
+- A still from `A-play-demo.mp4` just after Play is pressed (real footage, not recreated): the top rail, the dark map with four sectors, the incident panel on the right.
 - Callouts type on in turn, each with a thin cyan leader line to the UI region:
   - `01 Victim SOS`: people in danger call in.
   - `02 Rescue radio`: teams in the field report.
