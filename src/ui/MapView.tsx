@@ -10,6 +10,7 @@ import './styles/map.css'
 
 export interface MapViewProps {
   state: State
+  live?: boolean
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
@@ -51,8 +52,33 @@ function FitVillage() {
   useEffect(() => {
     if (done.current) return
     done.current = true
-    map.fitBounds(VILLAGE_BOUNDS, { paddingTopLeft: [360, 24], paddingBottomRight: [24, 240], animate: false })
+    // Phones stack the overlays above and below the map instead of beside it.
+    const narrow = map.getSize().x < 760
+    map.fitBounds(VILLAGE_BOUNDS, narrow
+      ? { paddingTopLeft: [12, 110], paddingBottomRight: [12, 130], animate: false }
+      : { paddingTopLeft: [360, 24], paddingBottomRight: [24, 240], animate: false })
   }, [map])
+  return null
+}
+
+/** Hides any pin tag that would overlap a tag drawn before it; the bracket and hover tooltip stay. */
+function DeclutterTags({ state }: { state: State }) {
+  const map = useMap()
+  useEffect(() => {
+    const run = () => {
+      const placed: DOMRect[] = []
+      map.getContainer().querySelectorAll<HTMLElement>('.pin-tag').forEach(tag => {
+        tag.classList.remove('pin-tag-hidden')
+        const r = tag.getBoundingClientRect()
+        const hit = placed.some(p => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top)
+        if (hit) tag.classList.add('pin-tag-hidden')
+        else placed.push(r)
+      })
+    }
+    const id = requestAnimationFrame(run)
+    map.on('zoomend moveend resize', run)
+    return () => { cancelAnimationFrame(id); map.off('zoomend moveend resize', run) }
+  }, [map, state]) // any state change can swap a pin icon
   return null
 }
 
@@ -65,7 +91,7 @@ function sectorLabelIcon(id: number) {
  * Dark Leaflet map centred on the village: sector outlines, bracket targets, confidence rings,
  * and HUD overlays (rendered inside the map container so the polygons stay its direct children).
  */
-export function MapView({ state }: MapViewProps) {
+export function MapView({ state, live = true }: MapViewProps) {
   const pins = spreadPins(state.requests)
   const newest = state.reports.at(-1)?.id
   return (
@@ -136,7 +162,8 @@ export function MapView({ state }: MapViewProps) {
           )
         })}
 
-        <MapOverlays state={state} />
+        <DeclutterTags state={state} />
+        <MapOverlays state={state} live={live} />
       </MapContainer>
     </div>
   )

@@ -16,6 +16,7 @@
 /* Zoom control lives top-right so the intercept box owns the top-left corner. */
 .map-container .leaflet-top.leaflet-left { left: auto; right: 12px; }
 .pin-left .pin-tag { left: auto; right: 48px; }
+.pin-tag-hidden { visibility: hidden; }
 
 /* Frame tick rails and overlays */
 .tick-l, .tick-r { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 1000; pointer-events: none; background: repeating-linear-gradient(to bottom, #3a4c55 0 1px, transparent 1px 22px); }
