@@ -1,21 +1,73 @@
-/brag Make a cinematic launch-and-tutorial video for Sanket, about 2:45 long (hard limits: 2:00 to 3:00), 1920×1080, 30fps. **The product scenes must use the real screen recordings in `video/recordings/`, not recreations.**
+/brag Make a cinematic launch-and-tutorial video for Sanket, about 2:45 long (hard limits: 2:00 to 3:00), 1920×1080, 30fps. Do everything yourself, end to end: Part 1 records the real app with live keys using Omarchy's screen recorder, and Part 2 edits it. Don't ask me to click or record anything.
 
-## Footage (already recorded; use it, don't recreate it)
-The real app was screen-recorded with live API keys, with desktop audio and microphone audio, at 1920×1080. The files are in `video/recordings/`:
+# Part 1: Record the real app (fully automatic)
+
+## 1. Preflight
+Stop with a clear message if any of these fail:
+- `command -v omarchy` exists. This flow needs Omarchy's screen recorder.
+- `.env` exists in the repo root. **Never read, print, `cat`, `grep` or display `.env`.** Only check that it exists.
+- Run `npm ci` if `node_modules` is missing, then `npm run build`.
+- Port 8787 is free.
+  - If it isn't, stop whatever is on it, but only if it's this app (`curl -s localhost:8787/api/health` returns JSON with `stt`).
+  - If something else is on the port, stop and tell me.
+
+## 2. Start the app with live keys
+Start `node --env-file=.env server/index.ts` in the background. Then `curl -s localhost:8787/api/health` must show a non-empty `stt` list and non-null `llm` and `tts`. If it doesn't, stop and tell me to add `SARVAM_API_KEY` and `GROQ_API_KEY` to `.env`.
+
+## 3. Drive a visible browser and record it
+Write `video/record.mjs`.
+- **Driver:** use Playwright only to drive the browser. Run `npm i --no-save playwright` and use `chromium.launch({ channel: 'chrome' })`, falling back to Playwright's Chromium (`npx playwright install chromium`).
+- **Browser:**
+  - `headless: false`;
+  - args `--start-fullscreen`, `--autoplay-policy=no-user-gesture-required`, `--use-fake-ui-for-media-stream`, `--use-fake-device-for-media-stream`, plus the per-take fake-mic file below;
+  - `viewport: null`, so the page fills the screen.
+- **Recording:** Omarchy records the screen. It is the only recorder; don't use Playwright's `recordVideo`.
+  - **Start:** focus the browser, then run `omarchy screenrecord --fullscreen --with-desktop-audio` detached. Poll `omarchy screenrecord --status` until it exits 0 (recording), then wait 1s.
+  - **Stop:** run `omarchy screenrecord --stop-recording`. Poll `--status` until it's non-zero. Then take the newest `.mp4` in `${OMARCHY_SCREENRECORD_DIR:-${XDG_VIDEOS_DIR:-$HOME/Videos}}` (read `~/.config/user-dirs.dirs` for `XDG_VIDEOS_DIR`), wait until its size stops changing, and move it to `video/recordings/<take>.mp4`.
+- **Takes:** use a fresh browser for each take and reload the page before recording.
+
+| Take | Fake mic (`--use-file-for-fake-audio-capture=`) | Actions |
+|---|---|---|
+| `A-play-demo` | none | Click `Play demo`. Wait until the `button.rail-play` text is `Play demo` again (max 4 min), plus 3s. |
+| `B-victim-call` | `public/demo/clips/01-victim.wav%noloop` | Click `Victim SOS`. Wait until no button has `aria-pressed="true"`, a new `article.card` exists, and 8s have passed for the spoken reply. |
+| `C-stop-cancel` | `public/demo/clips/01-victim.wav` | Click `Victim SOS`, and after 2.5s click it again to stop early. Wait for the new card, plus 3s. Click `Victim SOS` again, and after 2s press `Escape`. Wait 3s. |
+| `D-ask-sanket` | `public/demo/clips/09-ask.wav%noloop` | Click `Ask Sanket`. Wait until the `.feed` text starts with `Query`, plus 10s for the spoken answer. |
+
+- **Event log:** for each take, write `video/recordings/<take>.json` with the ms offset from the recording start for:
+  - every click and key press;
+  - each new `article.card`, with its first 3 lines of text;
+  - each `.feed` headline change;
+  - each `/api/tts` response (`page.on('response')`).
+
+  Poll the DOM every 200ms. Also record which fake-mic WAV was used and the moment it started, which is the channel click.
+- **Audio:** desktop audio captures the spoken replies. The fake-mic input is not audible on the desktop, so in Part 2 lay the matching WAV from `public/demo/clips/` under the take, starting at its channel-click offset.
+- **Clean up:** close the browser, stop the server, and run `omarchy screenrecord --status` to confirm nothing is still recording.
+
+## 4. Verify the footage
+For each take:
+- Pull 4 to 6 frames with ffmpeg and look at them.
+- Confirm the top bar reads `Live // …` (not `Keys not set`), and that the transcripts are real Hindi or Malayalam (not `(unintelligible audio)`).
+- Confirm the audio stream exists and has the replies (check the levels with ffmpeg `volumedetect`).
+
+If a take fails, re-record that take once. If it still fails, stop and tell me what went wrong.
+
+# Part 2: Edit the video
+
+## Footage (from Part 1; use it, don't recreate it)
+These are the takes from Part 1, recorded with live API keys and desktop audio. They're in `video/recordings/`, each with a `.json` event log:
 
 | File | What it shows | Used for |
 |---|---|---|
 | `A-play-demo.mp4` | The full 12-step `Play demo` running live through real speech-to-text, extraction and spoken replies. | Tutorials 2–5 |
-| `B-victim-call.mp4` | A person presses `Victim SOS` and speaks. The level meter and the `Stop Victim SOS` button are visible, the card and pin appear, and the reply is spoken. | Tutorial 1 |
+| `B-victim-call.mp4` | `Victim SOS` is pressed and a real Hindi call comes in (lay `01-victim.wav` from the click offset). The level meter and the `Stop Victim SOS` button are visible, the card and pin appear, and the reply is spoken. | Tutorial 1 |
 | `C-stop-cancel.mp4` | A recording stopped early by clicking again, then one cancelled with Esc. | 3s insert in tutorial 1 |
 | `D-ask-sanket.mp4` | A spoken question on `Ask Sanket`, then the answer. | Tutorial 5 (alternative) |
-| `E-phone.mp4` (optional) | The app at phone width. | One quick cut |
 
 Before writing any composition:
 - Inspect every file with ffprobe and keyframe snapshots.
-- Note the timestamp of each key moment: clicks, new cards, feed headline changes and spoken replies. Cut to those real moments.
-- The audio in the files is the real call and reply audio. Keep it, and duck the score under it.
-- If a file is missing, build the video from what's there and list what's missing at the end. Don't fake UI to fill the gap.
+- Use each take's `.json` event log for the key moments. Cut to those real timestamps.
+- The recorded audio is the real spoken replies. Add the fake-mic WAVs as the caller's voice at their click offsets, and duck the score under both.
+- Don't fake any UI to fill a gap.
 
 ## Using the footage
 - Tutorial scenes are the real recordings. Crop and push in (slow 1.0 to 1.15 zoom) onto the region being explained, and lay the surveillance POV frame over them (tick rails, timestamp burn-in, frame counter, a subtle scanline).
@@ -146,6 +198,7 @@ From here on, keep the POV language. Each tutorial scene opens on a glitch cut, 
 - Every product shot comes from `video/recordings/`. Take colours and fonts for the generated scenes from `src/ui/styles/tokens.css`. Don't invent features; follow the real order of the 12-step `Play demo` script (`demo/script.json`).
 - Never show `.env`, API keys, or terminal history that contains them.
 - Put all generated files under `video/`. Don't modify app source files.
+- When it's done, tell me the path of the final MP4 and its length.
 - Keep each tutorial step's label on screen long enough to read, at least 2 seconds.
 - Make every native-script line readable: big type, high contrast.
 - Keep it accessible: burn in captions for all VO and translated speech.
