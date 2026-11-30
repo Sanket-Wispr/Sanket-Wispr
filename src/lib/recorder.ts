@@ -60,9 +60,9 @@ export async function record(on: { onSpeech(): void; onPrompt(): void; onCallbac
       if (result === 'stop') finish(new Blob());
       if (result === 'callback') { on.onCallback(); finish(null); }
     }, 100);
+    recorder.start();
     const onAbort = () => finish(signal!.reason === 'stop' ? new Blob() : null);
     if (signal?.aborted) onAbort(); else signal?.addEventListener('abort', onAbort, { once: true });
-    recorder.start();
   });
   return done;
 }
