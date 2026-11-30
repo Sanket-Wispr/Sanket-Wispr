@@ -185,7 +185,7 @@ export default function App() {
         liveServices={liveServices}
       />
       <main className="main-layout">
-        <MapView state={state} />
+        <MapView state={state} live={!offline} />
         <RightPanel state={state} dispatch={dispatch} />
       </main>
       <div className="scanlines" aria-hidden="true" />

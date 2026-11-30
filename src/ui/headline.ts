@@ -9,10 +9,17 @@ const STATUS_PHRASE = {
   rescued: 'rescued',
 } as const
 
-/** Feed headline for the newest report: bar title, detail line and bar tone. */
-export function headline(state: State): { title: string; detail: string; tone: Tone } {
+/** After this long with no new report, the feed drops the last report and shows a desk summary. */
+export const STALE_MS = 20_000
+
+/** Feed headline for the newest report (ageMs old): bar title, detail line and bar tone. */
+export function headline(state: State, live = true, ageMs = 0): { title: string; detail: string; tone: Tone } {
   const r = state.reports.at(-1)
-  if (!r) return { title: 'Standing by', detail: 'Press Play demo, or pick a channel and speak', tone: 'cyan' }
+  if (!r) return { title: 'Standing by', detail: live ? 'Press Play demo, or pick a channel and speak' : 'Press Play demo to watch a full rescue run', tone: 'cyan' }
+  if (ageMs > STALE_MS) {
+    const n = state.requests.filter(q => q.status !== 'rescued').length
+    return { title: `Desk clear // ${n} open ${n === 1 ? 'incident' : 'incidents'}`, detail: 'Awaiting next report', tone: 'cyan' }
+  }
   const said = r.x.english ?? r.transcript
   if (r.channel === 'ask') return { title: r.x.sector ? `Query // Sector ${r.x.sector}` : 'Query', detail: said, tone: 'cyan' }
   if (r.channel === 'family') {
