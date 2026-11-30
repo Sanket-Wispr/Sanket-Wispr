@@ -52,8 +52,33 @@ function FitVillage() {
   useEffect(() => {
     if (done.current) return
     done.current = true
-    map.fitBounds(VILLAGE_BOUNDS, { paddingTopLeft: [360, 24], paddingBottomRight: [24, 240], animate: false })
+    // Phones stack the overlays above and below the map instead of beside it.
+    const narrow = map.getSize().x < 760
+    map.fitBounds(VILLAGE_BOUNDS, narrow
+      ? { paddingTopLeft: [12, 110], paddingBottomRight: [12, 130], animate: false }
+      : { paddingTopLeft: [360, 24], paddingBottomRight: [24, 240], animate: false })
   }, [map])
+  return null
+}
+
+/** Hides any pin tag that would overlap a tag drawn before it; the bracket and hover tooltip stay. */
+function DeclutterTags({ state }: { state: State }) {
+  const map = useMap()
+  useEffect(() => {
+    const run = () => {
+      const placed: DOMRect[] = []
+      map.getContainer().querySelectorAll<HTMLElement>('.pin-tag').forEach(tag => {
+        tag.classList.remove('pin-tag-hidden')
+        const r = tag.getBoundingClientRect()
+        const hit = placed.some(p => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top)
+        if (hit) tag.classList.add('pin-tag-hidden')
+        else placed.push(r)
+      })
+    }
+    const id = requestAnimationFrame(run)
+    map.on('zoomend moveend resize', run)
+    return () => { cancelAnimationFrame(id); map.off('zoomend moveend resize', run) }
+  }, [map, state]) // any state change can swap a pin icon
   return null
 }
 
@@ -137,6 +162,7 @@ export function MapView({ state, live = true }: MapViewProps) {
           )
         })}
 
+        <DeclutterTags state={state} />
         <MapOverlays state={state} live={live} />
       </MapContainer>
     </div>

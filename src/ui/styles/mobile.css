@@ -24,4 +24,6 @@
   .reply { padding: 6px 10px 8px; }
   .reply p { font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .leaflet-control-zoom { margin: 8px 0 0 !important; }
+  .sector-label { display: none; }
+  .pin { scale: 0.6; }
 }
