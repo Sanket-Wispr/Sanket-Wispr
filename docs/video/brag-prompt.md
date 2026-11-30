@@ -92,15 +92,17 @@ All narration, music, labels and logos are original. Don't use any real show's n
 **The arc:** the full POV cold open first, then the product working for real, step by step, still seen through the system's eyes, so a judge finishes the video knowing exactly how to use it.
 
 ## Look (match the app; it already uses this style)
-- **Palette:**
-  - void black `#05080a`
-  - panel `#0b1216`
-  - cyan `#4fd1e8` (system / attention)
-  - white `#ffffff` (primary)
-  - red `#ff3b3b` (life at risk)
-  - yellow `#ffc83d` (trapped, stable)
-  - green `#1a9e5c` (safe / rescued)
-  - grey (unverified)
+- **Palette** (real tokens from `src/ui/styles/tokens.css`):
+  - void `#05080a`
+  - panel `#0a0f12`
+  - edge `#22323a`
+  - cyan `#6cc7e8` (system / attention)
+  - white `#e8eef0`
+  - dim `#8fa3ac`
+  - red `#ff3b4a` (life at risk; bar `#d9142a`)
+  - yellow `#f5c518` (trapped, stable)
+  - green `#2bd47d` (safe / rescued)
+  - grey `#9aa7ad` (unverified)
 - **Type:** Jost for UI headings (caps via tracking), Share Tech Mono for system readouts, and Anek Devanagari / Malayalam / Bangla for native-script replies.
 - **System language:**
   - dashed corner-bracket targets locking onto map points;
@@ -154,7 +156,7 @@ From here on, keep the POV language. Each tutorial scene opens on a glitch cut, 
 - On-screen step label: `STEP 1 // PRESS VICTIM SOS AND SPEAK`.
 - A cursor clicks **Victim SOS**. The button turns white with a red dot, its label changes to `Stop Victim SOS`, and a level meter pulses with the voice.
 - Play `01-victim.wav`. The Intercept box fills: `INTERCEPT /// 01`, `VICTIM SOS // CALLER V1 // <language>`, the native transcript in quotes, and the English translation under it in dim text.
-- A red bracket target locks onto the map with a range ring, tagged `TEMPLE // RED // 3`. The bottom feed bar reads `New incident // Temple // Sector 1`.
+- A red bracket target locks onto the map with a range ring, tagged `TEMPLE // YELLOW // 3` (the first caller reports three people and a grandmother who can't walk). The bottom feed bar reads `New incident // Temple // Sector 1`.
 - Reply panel: `TRANSMITTING REPLY // <LANGUAGE> // TO CALLER V1`. The reply appears large in native script and we hear it spoken.
 - A small caption runs across the bottom: `Speech → text (Sarvam) → details extracted (LLM) → reply spoken back (Sarvam)`.
 - VO: "Press the channel, speak, and it stops on its own when you do. Click again to send early, or press Escape to cancel."
