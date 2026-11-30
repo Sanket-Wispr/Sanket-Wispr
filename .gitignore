@@ -2,3 +2,7 @@ node_modules
 dist/
 .env
 .superpowers/
+
+# Launch video capture output (large, may contain live API responses)
+video/capture/
+video/**/*.mp4
